@@ -89,3 +89,82 @@ El `docker-compose.yml` refleja el orden de arranque y las dependencias funciona
 * **Feature 03** (Backend) debe estar activo antes de que el Frontend intente consultar la API.
 * **Feature 02** (Frontend) depende de `backend` mediante `depends_on`.
 * **Feature 05** (Portainer) opera de forma independiente y monitorea todos los contenedores.
+---
+## Feature 02 - Frontend
+
+   En esta feature se desarrolló la interfaz web de **TeamBoard App**, que es la pantalla principal que ve el usuario al ingresar al sistema. Desde esta página se puede visualizar el estado del backend y una tabla con los integrantes del equipo, la feature asignada a cada uno, el servicio correspondiente y su estado.
+   La información de la tabla no está escrita de forma fija en el HTML, sino que se obtiene dinámicamente desde el backend mediante JavaScript. De esta manera, el frontend queda conectado con la API y con los datos almacenados en la base de datos PostgreSQL.
+
+### Configuración técnica
+
+   El frontend fue implementado con **HTML, CSS y JavaScript**. Para servir la página dentro del contenedor se utilizó el servidor HTTP incluido en Python: python3 -m http.server 8080
+   El servicio utiliza la imagen: python:3.12-slim. Esta imagen permite cumplir con la consigna de usar una versión fija y una base liviana para el contenedor.
+
+### Archivos principales:
+
+   La estructura correspondiente a esta feature es:
+
+         frontend/
+         ├── Dockerfile
+         ├── .dockerignore
+         └── html/
+            ├── index.html
+            └── app.js
+      
+### frontend/html/index.html
+
+   Contiene la estructura visual de la página. En este archivo se definió el dashboard principal, el encabezado, la sección de estado del backend y la tabla de integrantes.
+   También se incorporaron estilos CSS para darle a la interfaz un diseño en modo oscuro, con una estética más moderna y tecnológica.
+
+### frontend/html/app.js
+
+   Contiene la lógica del frontend. Este archivo se encarga de realizar las consultas al backend y actualizar la página con los datos recibidos.
+   Primero verifica el estado del backend consultando: http://localhost:5000/api/health
+   Luego obtiene los datos del equipo desde: http://localhost:5000/api/team
+   Con la respuesta del endpoint /api/team, JavaScript construye la tabla de integrantes de forma dinámica. Esto permite que, si los datos cambian en la base de datos, también se actualicen en la página sin modificar manualmente el HTML.
+
+### frontend/Dockerfile
+
+   Define la construcción de la imagen del frontend. Copia la carpeta html/ dentro del contenedor, expone el puerto 8080 y ejecuta el servidor HTTP de Python como proceso principal.
+
+### frontend/.dockerignore
+
+   Se agregó para evitar que archivos innecesarios o sensibles se copien dentro de la imagen Docker, como .env, .git, archivos temporales o configuraciones locales del editor.
+
+### Funcionamiento
+
+   Una vez levantado el proyecto con Docker Compose, el frontend se puede abrir desde: http://localhost:8080
+   Al ingresar, la página muestra: el nombre de la aplicación, el estado de conexión con el backend, una tabla con los integrantes del equipo: nombre, apellido y legajo de cada integrante. feature asignada, servicio correspondiente, estado del servicio.
+   Si el backend responde correctamente, se muestra el indicador Backend conectado. Si ocurre algún problema de conexión, la interfaz informa visualmente que no se pudieron cargar los datos.
+
+### Buenas prácticas aplicadas
+
+   En esta feature se tuvieron en cuenta varias buenas prácticas solicitadas en la consigna:
+
+      - uso de una imagen base slim y con versión fija;
+      - separación entre estructura HTML y lógica JavaScript;
+      - consumo del backend mediante fetch();
+      - generación dinámica de la tabla;
+      - ausencia de datos hardcodeados en el HTML;
+      - uso de .dockerignore;
+      - no se incluyen credenciales ni datos sensibles en el frontend;
+      - ejecución del servicio dentro de un contenedor Docker.
+      - Límites de recursos
+
+### En el archivo docker-compose.yml, el servicio frontend tiene configurados límites de recursos:
+
+   cpus: '0.5'; memory: 256M
+   Esto ayuda a controlar el consumo del contenedor y mantener una configuración más ordenada dentro del entorno Docker Compose.
+
+### Dependencias
+
+   El frontend depende del backend, ya que consume los endpoints /api/health y /api/team. A su vez, los datos que se muestran provienen de la base de datos PostgreSQL, pero son accedidos indirectamente a través de la API Flask.
+   Además, el contenedor del frontend puede ser visualizado desde Portainer junto con el resto de los servicios del proyecto.
+
+### Verificación
+
+   Para verificar el funcionamiento de esta feature, se puede ejecutar: docker compose up -d --build
+   Luego, abrir en el navegador: http://localhost:8080
+   La prueba se considera correcta si la página carga con estilos, el backend figura como conectado y la tabla muestra los integrantes obtenidos desde la base de datos a través del backend.
+
+---
